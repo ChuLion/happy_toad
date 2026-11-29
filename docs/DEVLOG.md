@@ -1823,3 +1823,16 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   one claim for every number." appended to each question; then the README gets its counts. PR #2
   not merged, v0.7 not tagged.
 - Not specified by the owner: the exact report sentence; the "What is next" wording.
+
+## 2026-11-29 — M6 Desktop test, second round (report sentence appended)
+- Same session log as round 1 (`20261129T130947-58c6fd82`, calls 21-58): Desktop was not
+  restarted, so round 1's runs were still known to the process. Provenance c88330f (round 2 ran
+  after the docs-only commit 24e61f2; no src change). The six chats ran in parallel (all calls
+  13:39:04 to 13:39:46).
+- 13 submissions: 7 CHECKED, 3 NOT CHECKED, 3 "fix and resubmit once"; every chat ended CHECKED.
+  Problems seen (owner): the rejected-run rule counted runs from other chats and from round 1
+  (26b97bb7, 5bd28d12); the one correction is shared, so a chat's first report was taken as
+  another chat's correction; the session status shows only the last verdict; one CHECKED answer
+  ties 697.01 to the wrong forced set after the leaked rule made it claim that run.
+- Added `tests/test_mcp_shared_process.py`: three tests that reproduce problems 1 to 3 by
+  asserting today's behaviour. No behaviour change; fixes proposed to the owner, not chosen.
