@@ -1803,3 +1803,23 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   pending.
 - Not specified by the owner: the README describes the scripted equivalence test and gives the
   `--via mcp` commands.
+
+## 2026-11-29 — M6 Desktop test, first round
+- Owner ran the six questions in Claude Desktop at c88330f (clean, prompt a46431581249) in two
+  attempts: one chat with all six questions, then six separate chats. Session log
+  `transcripts/mcp/20261129T130947-58c6fd82.json` (gitignored): 21 tool calls, no `get_run`, no
+  `submit_report`, so no check and no label; status "error" is the log's default (no report).
+- Checked: the 21 calls replayed through the direct ToolSession give identical results (run ids
+  renumbered, solve_time blanked, as in A4). A question's letter-O typo (`CO24`) was rejected by
+  the gate and the client re-ran with the corrected id.
+- Checked with a raw JSON-RPC client (no SDK), protocol versions 2024-11-05 to 2025-11-25:
+  `initialize` returns `instructions` byte-identical to SYSTEM_PROMPT. Whether Desktop's model
+  received or followed them is unknown; the cause of the missing report is left open.
+- README: Desktop section says tested on six questions, tools correct, labels depend on the
+  client submitting a report; the instructions bullet says Desktop may not use them; a line says
+  status "error" with no report means no report was submitted. Session status default unchanged
+  (owner).
+- Next (owner): a second Desktop round with "Finish by calling submit_report with your answer and
+  one claim for every number." appended to each question; then the README gets its counts. PR #2
+  not merged, v0.7 not tagged.
+- Not specified by the owner: the exact report sentence; the "What is next" wording.

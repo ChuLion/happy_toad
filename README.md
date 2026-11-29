@@ -510,9 +510,19 @@ only the seven tools, and only translates. The tool definitions come unchanged f
 our own loop uses, every call goes to the same code, and the checker and its one correction run
 inside the server.
 
-**Claude Desktop: test pending.** The server has been tested with our own MCP client (below). The
-Claude Desktop test (six questions) has not been run yet, so nothing here claims that it works
-with Claude Desktop or with any other client.
+**Claude Desktop: tested on six questions (commit `c88330f`, prompt `a46431581249`).** Desktop
+started the server from the config below and called the tools it chose (`list_input_versions`,
+`run_scenario`, `find_target_budget`, `explain_revision`, `compare_runs`). The 21 calls came from
+two Desktop attempts: one chat with all six questions, then six separate chats. All 21 returned
+the same results as our own loop gives for the same arguments, with run ids renumbered and solve
+times left out. A question contained a letter-O typo (`CO24`); the gate rejected the unknown id
+and the client re-ran with the corrected id. Desktop never called `submit_report`, so no answer
+was checked and no label was produced: **labels depend on the client submitting a report.** The
+cause is open: the server sends the instructions (checked with a scripted client), but whether
+Desktop's model received or followed them is unknown. Desktop's answers in that test are its
+model's own text and are unchecked. To ask for a report, end the question with "Finish by calling
+submit_report with your answer and one claim for every number." This has not been tested yet.
+Nothing here claims the server works with any other client.
 
 ```
 uv run happy-toad mcp        # serves on stdin/stdout; started by the client, not by hand
@@ -536,6 +546,8 @@ working directory, and `--directory` makes the repo the working directory:
 The server needs no API key: the client brings its own model. Run records go to `runs/`; a Desktop
 session logs every tool call, check and label to `transcripts/mcp/<session id>.json` (both
 gitignored).
+A session log with status `"error"` and no report means no report was submitted, not that a
+tool failed.
 
 ### Limits of the Desktop path
 Desktop keeps one server process for all its chats, and the protocol does not tell the server when
@@ -555,10 +567,12 @@ a chat starts. So:
   text Desktop's model writes after that call is its own and is not checked.
 - **Desktop uses its own model**, not the demo model, with its own settings and no token or cost
   record on our side.
-- **The behaviour rules are sent as instructions.** The system prompt goes to the client word for
-  word as the server's instructions; the protocol lets a client use them or not, and Desktop's use
-  of them is not tested. Desktop does not get our loop's reminder to call `submit_report`, its
-  10-step cap, or the end of the conversation at a final verdict.
+- **The behaviour rules are sent as instructions, and Desktop may not use them.** The system
+  prompt goes to the client word for word as the server's instructions; the protocol lets a client
+  use them or ignore them. In our Desktop test the model never called `submit_report`, which those
+  rules require; whether it received them is unknown. Desktop also does not get our loop's
+  reminder to call `submit_report`, its 10-step cap, or the end of the conversation at a final
+  verdict.
 
 ### Our loop as an MCP client (`happy-toad eval --via mcp`)
 Each eval conversation starts its own server process and sends every tool call through it, so the
@@ -613,8 +627,8 @@ uv run happy-toad eval --via mcp --revision --round NAME
 
 ## What is next (planned, not done)
 - M5: README done; tagged v0.6.
-- M6: the Claude Desktop test (six questions) is pending; then the README states exactly what was
-  tested.
+- M6: a second Desktop round with the report sentence appended to each question; then this
+  README gives its counts.
 - M7: deferred diagnostics: the smallest budget at which the optimizer's own plan reaches a
   target, a cause for floors that no combination of whole candidates can meet, the cheapest way
   to resolve each still-short sector, and a CLI table of target against cheapest budget.
