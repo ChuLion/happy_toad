@@ -510,18 +510,36 @@ only the seven tools, and only translates. The tool definitions come unchanged f
 our own loop uses, every call goes to the same code, and the checker and its one correction run
 inside the server.
 
-**Claude Desktop: tested on six questions (commit `c88330f`, prompt `a46431581249`).** Desktop
-started the server from the config below and called the tools it chose (`list_input_versions`,
-`run_scenario`, `find_target_budget`, `explain_revision`, `compare_runs`). The 21 calls came from
-two Desktop attempts: one chat with all six questions, then six separate chats. All 21 returned
-the same results as our own loop gives for the same arguments, with run ids renumbered and solve
-times left out. A question contained a letter-O typo (`CO24`); the gate rejected the unknown id
-and the client re-ran with the corrected id. Desktop never called `submit_report`, so no answer
-was checked and no label was produced: **labels depend on the client submitting a report.** The
-cause is open: the server sends the instructions (checked with a scripted client), but whether
-Desktop's model received or followed them is unknown. Desktop's answers in that test are its
-model's own text and are unchecked. To ask for a report, end the question with "Finish by calling
-submit_report with your answer and one claim for every number." This has not been tested yet.
+**Claude Desktop: two rounds of six questions run; round 3 pending.** Both rounds ran in one
+Desktop server process started at commit `c88330f`, prompt `a46431581249`.
+
+*Round 1 (no report sentence).* Desktop started the server from the config below and called the
+tools it chose (`list_input_versions`, `run_scenario`, `find_target_budget`, `explain_revision`,
+`compare_runs`). The 21 calls came from two Desktop attempts: one chat with all six questions, then
+six separate chats. All 21 returned the same results as our own loop gives for the same
+arguments, with run ids renumbered and solve times left out. A question contained a letter-O typo
+(`CO24`); the gate rejected the unknown id and the client re-ran with the corrected id. Desktop
+never called `submit_report`, so no answer was checked and no label was produced: **labels depend
+on the client submitting a report.** The cause is open: the server sends the instructions
+(checked with a scripted client), but whether Desktop's model received or followed them is
+unknown.
+
+*Round 2 (each question ended with "Finish by calling submit_report with your answer and one
+claim for every number.").* Six chats at once, in the same process as round 1 (Desktop was not
+restarted). The checker ran in all six chats: 13 reports, 7 CHECKED, 3 NOT CHECKED and 3 refused
+with "fix and resubmit once"; every chat ended CHECKED, some after an earlier NOT CHECKED. The
+shared process caused the failures: the rule that a rejected run's minimum budget must be claimed
+counted rejected runs from other chats and from round 1, so first reports were refused for runs
+they never made; and one chat's first report was taken as another chat's correction. One CHECKED
+answer, made to claim another chat's rejected run, ties its minimum budget to the wrong forced
+set: the checker checks numbers, not what the text says they mean.
+
+*The fix (after round 2).* On the MCP path the minimum-budget rule now looks only at runs made,
+read or compared since the last final verdict, plus the runs the report cites. The session log
+keeps a `verdicts` list, one entry per checked report (call index, label, first report or
+correction, cited run ids, summary); `status` is still the last verdict. The correction counter
+is unchanged, and so are the tools and `eval --via mcp`. Round 3 will run after a Desktop
+restart, one chat at a time; it is pending, and nothing here claims the fix works in Desktop.
 Nothing here claims the server works with any other client.
 
 ```
@@ -560,6 +578,12 @@ a chat starts. So:
   correction: the next report, from whatever chat, is final. A chat abandoned after a failed
   report leaves the next chat's first report with no second chance. Two reports in one Desktop
   turn count as a report and its correction (the server sees calls, not turns).
+- **No chat id, so overlapping chats still mix.** With chats at the same time, a rejected run
+  from one chat since the last final verdict counts against another chat's report, and one chat's
+  first report can be taken as another chat's correction. Run one chat at a time.
+- **The client can resubmit after NOT CHECKED.** The server cannot end a Desktop chat, so a NOT
+  CHECKED report may be followed by more reports and a later CHECKED. The `verdicts` list in the
+  session log shows every one.
 - **Known runs are per process.** A report may cite a run made in an earlier chat of the same
   process; our own loop would refuse it as "not executed or read in this conversation".
 - **The label covers only the submitted report.** CHECKED, NOT CHECKED or NO NUMBERS TO CHECK
@@ -569,8 +593,9 @@ a chat starts. So:
   record on our side.
 - **The behaviour rules are sent as instructions, and Desktop may not use them.** The system
   prompt goes to the client word for word as the server's instructions; the protocol lets a client
-  use them or ignore them. In our Desktop test the model never called `submit_report`, which those
-  rules require; whether it received them is unknown. Desktop also does not get our loop's
+  use them or ignore them. In Desktop round 1 the model never called `submit_report`, which those
+  rules require; whether it received them is unknown. In round 2 it did, when each question asked
+  for it. Desktop also does not get our loop's
   reminder to call `submit_report`, its 10-step cap, or the end of the conversation at a final
   verdict.
 
@@ -627,7 +652,7 @@ uv run happy-toad eval --via mcp --revision --round NAME
 
 ## What is next (planned, not done)
 - M5: README done; tagged v0.6.
-- M6: a second Desktop round with the report sentence appended to each question; then this
+- M6: Desktop round 3 (after a restart, one chat at a time, report sentence appended); then this
   README gives its counts.
 - M7: deferred diagnostics: the smallest budget at which the optimizer's own plan reaches a
   target, a cause for floors that no combination of whole candidates can meet, the cheapest way

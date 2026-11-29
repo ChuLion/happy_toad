@@ -1581,6 +1581,25 @@ across) and limit 2 (a run from chat 1 accepted in chat 2); the state returning 
 a final verdict; a schema failure leaving the state unchanged; provenance fixed at session
 start.
 
+**Amendment after Desktop round 2 (approved 2026-11-29: A, B1, C, D; rejected A′, B2, B3).**
+- **A. Rejected-run rule scoped since the last final verdict (MCP path only).** The rule "a
+  rejected or infeasible run with a required_minimum_budget must be claimed" looks only at runs
+  made, read or compared since the previous final verdict (CHECKED, NO NUMBERS TO CHECK or NOT
+  CHECKED), plus the runs the report itself cites. Re-reading an older run brings it back into
+  scope. Known runs stay per process (limit 2 unchanged). The direct path is unchanged; in it, and
+  in `eval --via mcp`, a final verdict ends the conversation, so the scope is the same there.
+- **B1. Correction counter unchanged** (it already returns to fresh at a final verdict).
+- **C. Per-verdict records.** The session log gets `verdicts`: one entry per checked report
+  (schema failures excluded) with the call index, the label (null for a first report refused
+  with a correction pending), `attempt` ("first" or "correction"), the cited run ids and the
+  summary. `status` stays the last verdict. `verdicts` is not in the check record our own client
+  copies.
+- **D. Test procedure.** Restart Desktop before each test round; run one chat at a time.
+- **Limit 6 (overlapping chats).** With chats at the same time, a run from one chat made after
+  the last final verdict is in scope for another chat's report, and one chat's first report can
+  be taken as another's correction. The server has no chat id and cannot tell them apart; the
+  client can also resubmit after NOT CHECKED.
+
 ### A2. Server instructions, and what Desktop does not inherit
 The SDK supports server instructions (A5): the low-level `Server(..., instructions=...)` sends
 them in the handshake on every protocol version it speaks. The server sends `SYSTEM_PROMPT`

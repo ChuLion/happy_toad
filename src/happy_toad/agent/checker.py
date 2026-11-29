@@ -365,12 +365,15 @@ def check_report(
     runs_dir: Path,
     inputs_dir: Path = Path("data/inputs"),
     conversation_runs: Iterable[str] | None = None,
+    blocked_scope: Iterable[str] | None = None,
 ) -> CheckResult:
     """Check every claim against its stored run and every summary number against the claims.
 
     `conversation_runs` are the runs the agent executed or read. When given, a claim citing any
     other run fails; with the cited runs they decide which minimum budgets must be claimed and
     which run ids are not numbers. None (re-checking a saved report) skips the first rule.
+    `blocked_scope`, when given, replaces the conversation runs in the minimum-budget rule (the
+    MCP path's runs since the last final verdict, SPEC M6 A1 amendment A); cited runs still count.
     """
     known = None if conversation_runs is None else set(conversation_runs)
     claims = [check_claim(c, runs_dir, inputs_dir, known) for c in report.claims]
@@ -386,6 +389,7 @@ def check_report(
         match = any(abs(value - v) <= tol + FLOAT_SLACK for v, tol in allowed)
         message = "matches" if match else "does not match any validated claim or request value"
         numbers.append(NumberCheck(text=text, ok=match, message=message))
-    missing = missing_minimum_budgets(valid, run_ids, runs_dir)
+    scope = run_ids if blocked_scope is None else [*blocked_scope, *_run_ids(report)]
+    missing = missing_minimum_budgets(valid, dict.fromkeys(scope), runs_dir)
     candidates = untraced_candidates(valid, runs_dir, conversation_runs or ())
     return CheckResult(claims=claims, numbers=numbers, missing=missing, candidates=candidates)

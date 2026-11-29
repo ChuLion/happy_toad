@@ -1836,3 +1836,21 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   ties 697.01 to the wrong forced set after the leaked rule made it claim that run.
 - Added `tests/test_mcp_shared_process.py`: three tests that reproduce problems 1 to 3 by
   asserting today's behaviour. No behaviour change; fixes proposed to the owner, not chosen.
+
+## 2026-11-29 — M6 shared-process fixes (A, B1, C, D)
+- Owner approved A, B1, C, D; rejected A′, B2, B3. SPEC M6 A1 amendment written first.
+- A: `ToolSession(scoped=True)` (MCP server only) keeps the runs since the last final verdict;
+  `check_report(blocked_scope=...)` uses them, plus the report's cited runs, for the
+  minimum-budget rule. Re-reading an older run brings it back into scope. Known runs stay per
+  process. The direct path passes no scope and is unchanged.
+- B1: correction counter unchanged. C: `SessionLog.verdicts`, one entry per checked report (call
+  index, label or null when refused with a correction pending, first or correction, cited run
+  ids, summary); not in the record our client copies, so `eval --via mcp` is unchanged.
+- Tests: `test_mcp_shared_process.py` now asserts the new behaviour (leak gone for sequential
+  chats, re-read brings a run back, a chat after a final verdict gets its own correction, the
+  verdicts record) and documents limit 6 (overlapping chats). Full suite 678 passed, including
+  the scripted equivalence test; ruff clean.
+- README Desktop section: round 2 as run, the fix, the remaining limits, round 3 pending.
+- Not specified by the owner: the `scoped` flag and `blocked_scope` names; that the report's
+  cited runs stay in the rule's scope; that re-reading a run brings it back; label null for a
+  refused first report; "call" is the index into `tool_calls`.

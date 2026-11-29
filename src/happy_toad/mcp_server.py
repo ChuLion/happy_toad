@@ -50,6 +50,7 @@ class SessionLog(Transcript):
 
     tool_calls: list[dict] = []
     client: dict | None = None  # name and version the client sent in the handshake
+    verdicts: list[dict] = []  # one per checked report; status keeps only the last (A1, C)
 
 
 class McpSession:
@@ -72,19 +73,35 @@ class McpSession:
             provenance=provenance(),
             report_accepted=False,
         )
-        self.tools = ToolSession(inputs_dir, runs_dir, self.record)
+        self.tools = ToolSession(inputs_dir, runs_dir, self.record, scoped=True)
 
     def handle(self, name: str, arguments: dict | None) -> dict:
         """One tool call; a final report also returns its label and summary (Q3)."""
-        before = len(self.record.checks)
+        before, correction = len(self.record.checks), self.tools.correction_pending
         result = self.tools.call(name, arguments_text(arguments))
         checked = len(self.record.checks) > before
-        if name == "submit_report" and checked and not self.tools.correction_pending:
-            result |= {"label": verdict(self.record), "summary": self.record.report.summary}
+        if name == "submit_report" and checked:
+            final = not self.tools.correction_pending
+            if final:
+                result |= {"label": verdict(self.record), "summary": self.record.report.summary}
+            self._note_verdict(result.get("label"), "correction" if correction else "first")
         self.record.tool_calls.append({"name": name, "arguments": arguments, "result": result})
         if self.log_dir:
             self.record.save(self.log_dir)
         return result
+
+    def _note_verdict(self, label: str | None, attempt: str) -> None:
+        """One checked report; label None when it was refused with a correction pending."""
+        report = self.record.report
+        self.record.verdicts.append(
+            {
+                "call": len(self.record.tool_calls),
+                "label": label,
+                "attempt": attempt,
+                "run_ids": list(dict.fromkeys(c.run_id for c in report.claims)),
+                "summary": report.summary,
+            }
+        )
 
     def record_meta(self) -> dict:
         """The check record, for our own client to copy into its transcript (eval path)."""
