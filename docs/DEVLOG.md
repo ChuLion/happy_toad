@@ -1854,3 +1854,17 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
 - Not specified by the owner: the `scoped` flag and `blocked_scope` names; that the report's
   cited runs stay in the rule's scope; that re-reading a run brings it back; label null for a
   refused first report; "call" is the index into `tool_calls`.
+
+## 2026-12-02 — M6 Desktop round 3; M6 complete
+- Owner ran round 3 at ed8eb8b (fresh process, clean, prompt a46431581249), one chat at a time,
+  report sentence appended. Log `transcripts/mcp/20261129T180132-1dcae834.json`: 16 tool calls,
+  6 reports, all first attempts: 5 CHECKED, 1 NO NUMBERS TO CHECK; no refusals; every report
+  cites only its own chat's runs (checked in `verdicts`).
+- With the sentence, Desktop submitted a report in 12 of 12 chats (rounds 2 and 3); without it
+  (round 1), none. Single asks per round; no rate claimed.
+- Owner found: in two round-3 answers Desktop described candidate-only spend as the whole budget;
+  labels were still CHECKED (the checker matches numbers, not meaning). Stated as a limit in the
+  README; added to the M7 list: total spend including must-fund in run results.
+- README: Desktop section says "tested with Claude Desktop on six questions, each asked once per
+  round", with round 3 results; status line M1 to M6 complete (tag v0.7).
+- Owner asked: merge PR #2 with a merge commit, annotated tag v0.7 on the merge commit.

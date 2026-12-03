@@ -7,7 +7,7 @@ command keep the working name `happy_toad` / `happy-toad`.
 
 Plan capital budgets but don't program? Start with the [Guide for planners](docs/GUIDE.md).
 
-**Status:** M1 to M5 and M2B complete (tag v0.6); M6 and M7 planned.
+**Status:** M1 to M6 and M2B complete (tag v0.7); M7 planned.
 
 ## Why
 Planners ask follow-up questions of an optimizer: what if the budget were larger, what if this
@@ -510,8 +510,12 @@ only the seven tools, and only translates. The tool definitions come unchanged f
 our own loop uses, every call goes to the same code, and the checker and its one correction run
 inside the server.
 
-**Claude Desktop: two rounds of six questions run; round 3 pending.** Both rounds ran in one
-Desktop server process started at commit `c88330f`, prompt `a46431581249`.
+**Claude Desktop: tested with Claude Desktop on six questions, each asked once per round.** Three
+rounds, at prompt `a46431581249`: rounds 1 and 2 in one server process started at commit
+`c88330f`, round 3 in a fresh process at `ed8eb8b`. With "Finish by calling submit_report with
+your answer and one claim for every number." appended to the question, Desktop submitted a report
+in 12 of 12 chats (rounds 2 and 3); without it (round 1), in none. These are counts from single
+asks, not a rate.
 
 *Round 1 (no report sentence).* Desktop started the server from the config below and called the
 tools it chose (`list_input_versions`, `run_scenario`, `find_target_budget`, `explain_revision`,
@@ -538,8 +542,13 @@ set: the checker checks numbers, not what the text says they mean.
 read or compared since the last final verdict, plus the runs the report cites. The session log
 keeps a `verdicts` list, one entry per checked report (call index, label, first report or
 correction, cited run ids, summary); `status` is still the last verdict. The correction counter
-is unchanged, and so are the tools and `eval --via mcp`. Round 3 will run after a Desktop
-restart, one chat at a time; it is pending, and nothing here claims the fix works in Desktop.
+is unchanged, and so are the tools and `eval --via mcp`.
+
+*Round 3 (after the fix; Desktop restarted, one chat at a time, report sentence appended).* Six
+reports, all first attempts: 5 CHECKED and 1 NO NUMBERS TO CHECK (the funding question with no
+budget, which asked for one). No report was refused, and no report was made to claim another
+chat's runs. In two answers Desktop's text described candidate-only spend as if it were the whole
+budget; the labels were still CHECKED, because the numbers matched their runs.
 Nothing here claims the server works with any other client.
 
 ```
@@ -589,6 +598,9 @@ a chat starts. So:
 - **The label covers only the submitted report.** CHECKED, NOT CHECKED or NO NUMBERS TO CHECK
   comes back in the `submit_report` result and applies to that report's summary and claims. Any
   text Desktop's model writes after that call is its own and is not checked.
+- **Prose is not checked for meaning.** The checker matches numbers to runs, not what the text
+  says they are: in two round-3 answers Desktop called candidate-only spend the whole budget, and
+  both were CHECKED.
 - **Desktop uses its own model**, not the demo model, with its own settings and no token or cost
   record on our side.
 - **The behaviour rules are sent as instructions, and Desktop may not use them.** The system
@@ -652,11 +664,12 @@ uv run happy-toad eval --via mcp --revision --round NAME
 
 ## What is next (planned, not done)
 - M5: README done; tagged v0.6.
-- M6: Desktop round 3 (after a restart, one chat at a time, report sentence appended); then this
-  README gives its counts.
+- M6: done; tagged v0.7.
 - M7: deferred diagnostics: the smallest budget at which the optimizer's own plan reaches a
   target, a cause for floors that no combination of whole candidates can meet, the cheapest way
-  to resolve each still-short sector, and a CLI table of target against cheapest budget.
+  to resolve each still-short sector, and a CLI table of target against cheapest budget; and
+  total spend including must-fund projects in run results (Desktop round 3 described
+  candidate-only spend as the whole budget).
   Parked ideas: a runs-summary command (counts of run records by status and reason code; 1,149
   records exist); a `list_candidates` tool plus a welcome panel showing the input versions, their
   counts, the must-fund total and the budget range. A new tool changes the evaluation baseline, so
