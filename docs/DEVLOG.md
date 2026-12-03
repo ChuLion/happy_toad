@@ -1723,3 +1723,148 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   ask for confirmation before running (catches a valid-but-wrong request, such as forcing in
   C034 instead of C033, which neither the gate nor the checker can detect). Docs only; not
   built.
+
+## 2026-11-17 — M6 start: branch reset, decisions to settle
+- Branch `m6-mcp` had been cut from a stale local `main` (`1a6748e`, before M5). Owner approved:
+  saved the uncommitted `web/replay.*` rewrap diff to `../happy_toad_backups/replay_rewrap.patch`,
+  restored both files, fast-forwarded `main` to `19f790f` (v0.6) and reset `m6-mcp` to it.
+- Docs commit: CLAUDE.md current milestone M6; README status "M1 to M5 and M2B complete (tag
+  v0.6); M6 and M7 planned."
+- SPEC M6 section with eight decisions to settle (Q1-Q8), each with a recommendation. No code.
+  Waiting for the owner's answers.
+- Not specified by the owner: proposed `mcp>=2.3,<3`; the server owning the report check through
+  an agent-layer session class; one server process per eval conversation; six Desktop
+  questions; a session log under `transcripts/mcp/`.
+
+## 2026-11-17 — M6 decisions approved; SDK verified; dependency added
+- Owner approved Q1-Q8 with additions: A1 the correction counter and the known-runs and
+  provenance rules when one process serves many chats, tested and documented as Desktop limits;
+  A2 server instructions (same prompt text, hash test, what Desktop does not inherit); A3
+  placeholder paths only in config JSON; A4 a pre-registered equivalence definition; A5 verify
+  the package, version and 2.x API before the first test, commit `uv.lock`, confirm stdio opens
+  no network port.
+- A5 done: PyPI metadata, the official docs (low-level server, client transports, migration
+  guide) and the installed 2.3.0 source; a scratch probe confirmed instructions and tool
+  definitions arrive unchanged and the server process has no network socket (with a control).
+  Recorded in SPEC A5. `uv add "mcp>=2.3,<3"`; `uv.lock` committed.
+- Not specified by the owner: the A1 state machine (pending correction carries across chats),
+  the `_raw_arguments` envelope, the `<PATH_TO_UV>` / `<PATH_TO_REPO>` placeholders.
+
+## 2026-11-18 — M6 implementation: shared session, server, eval path
+- **Refactor first** (no behaviour change, loop tests green before any MCP code): the submit and
+  checker flow moved from `Conversation` into `agent/session.py` (`ToolSession`), with an explicit
+  correction-pending flag in place of `len(checks) == 1`; `verdict()` moved from `cli.py` to
+  `agent/label.py`.
+- **6.1 server** `src/happy_toad/mcp_server.py`, `happy-toad mcp`: low-level SDK server over
+  stdio; tools built from `TOOLS`; `SYSTEM_PROMPT` as instructions; a final `submit_report`
+  adds `label` and `summary`; `_meta` carries the check record; Desktop sessions log to
+  `transcripts/mcp/`. Tests: A1 limits 1 and 2, the counter resetting after a final verdict,
+  provenance fixed at start; over real stdio, the same instructions, tools and prompt hash, and
+  no network socket (`lsof`). Started by hand with stdin closed: exit 0, nothing on stdout.
+- **6.3 eval path** `agent/mcp_client.py`, `ask(via="mcp")`, `happy-toad eval --via mcp`: one
+  server per conversation through the SDK `Client` in an anyio blocking portal; transcript
+  `source` `"eval-mcp"`, provenance `via`; round header and Markdown name the route. A4 scripted
+  equivalence passes for NOT CHECKED, CHECKED and NO NUMBERS TO CHECK endings.
+- Found while testing: (1) `solve_time` is a wall-clock field that differs between any two
+  solves, so A4 now blanks it as well as renumbering run ids (SPEC amended); (2) the server's
+  status before a final verdict is its default, so the client copies the status only on a final
+  verdict, otherwise a step-capped conversation would end as "error" instead of "step_cap".
+- An automated security review flagged that the client copied every `_meta` key into the
+  transcript; it now copies only the check-record fields (tested).
+- Not specified by the owner: module names and places (`mcp_server.py`, `agent/mcp_client.py`,
+  `agent/label.py`, `agent/session.py`); `_meta` for the check record; `--via` refuses values
+  other than direct and mcp.
+- Not done yet: the two official rounds (cost, API key, clean tree), the Desktop test (6.2), the
+  README section.
+
+## 2026-11-18 — M6 A4 live rounds
+- Owner asked for: official direct round, then official MCP round, then the revision group via
+  MCP, all at the clean commit 8ae5633 (prompt a46431581249); no tuning, no edited cases.
+- Rounds `m6_direct` (90 of 95 passed), `m6_mcp` (94 of 95), `m6_mcp_revision` (18 of 20); no
+  provider errors. Full counts in SPEC M6 "Results of the A4 live rounds". Verdict: within noise
+  (10-point rule); not claimed equal.
+- `m6_direct` is the baseline for prompt hash a46431581249 (no 19-case round existed at it).
+- Manual review pending (owner): case 19 transcripts 20261118T192250-7568ef11,
+  20261118T192309-a7d79eb1 (direct), 20261118T203308-8911a679, 20261118T203315-85c540da (MCP).
+- Gap against A4 as written: A4 named 19 + 4 cases on each path; the owner asked for the
+  revision group via MCP only, so the revision group has no direct round at this commit.
+
+## 2026-11-18 — M6 direct revision group; README M6 section
+- Owner asked for the direct revision group: `m6_direct_revision` at d2b7b3f (tests and docs only
+  since 8ae5633, same prompt hash a46431581249; stated in the round's notes). Passed 15 of 20;
+  per case 101 5, 102 1, 103 4, 104 5 (MCP: 5, 4, 5, 4; 18 of 20).
+- Case 102 differs between the paths by 3 of 5, above the per-case noise level. Checked in the
+  transcripts: `explain_revision` returned the same result in all ten case-102 conversations on
+  both paths; the difference is in the claims the model put in its report. Reported as such in
+  the SPEC and the README; the M5 text on case 102 is unchanged.
+- README: M6 section (placeholder config, the Desktop-path limits from A1 and A2, the round
+  tables with commit and prompt hash, "within noise of each other", Desktop test pending);
+  M4 section names `m6_direct` as the current baseline; "What is next" says the Desktop test is
+  pending.
+- Not specified by the owner: the README describes the scripted equivalence test and gives the
+  `--via mcp` commands.
+
+## 2026-11-29 — M6 Desktop test, first round
+- Owner ran the six questions in Claude Desktop at c88330f (clean, prompt a46431581249) in two
+  attempts: one chat with all six questions, then six separate chats. Session log
+  `transcripts/mcp/20261129T130947-58c6fd82.json` (gitignored): 21 tool calls, no `get_run`, no
+  `submit_report`, so no check and no label; status "error" is the log's default (no report).
+- Checked: the 21 calls replayed through the direct ToolSession give identical results (run ids
+  renumbered, solve_time blanked, as in A4). A question's letter-O typo (`CO24`) was rejected by
+  the gate and the client re-ran with the corrected id.
+- Checked with a raw JSON-RPC client (no SDK), protocol versions 2024-11-05 to 2025-11-25:
+  `initialize` returns `instructions` byte-identical to SYSTEM_PROMPT. Whether Desktop's model
+  received or followed them is unknown; the cause of the missing report is left open.
+- README: Desktop section says tested on six questions, tools correct, labels depend on the
+  client submitting a report; the instructions bullet says Desktop may not use them; a line says
+  status "error" with no report means no report was submitted. Session status default unchanged
+  (owner).
+- Next (owner): a second Desktop round with "Finish by calling submit_report with your answer and
+  one claim for every number." appended to each question; then the README gets its counts. PR #2
+  not merged, v0.7 not tagged.
+- Not specified by the owner: the exact report sentence; the "What is next" wording.
+
+## 2026-11-29 — M6 Desktop test, second round (report sentence appended)
+- Same session log as round 1 (`20261129T130947-58c6fd82`, calls 21-58): Desktop was not
+  restarted, so round 1's runs were still known to the process. Provenance c88330f (round 2 ran
+  after the docs-only commit 24e61f2; no src change). The six chats ran in parallel (all calls
+  13:39:04 to 13:39:46).
+- 13 submissions: 7 CHECKED, 3 NOT CHECKED, 3 "fix and resubmit once"; every chat ended CHECKED.
+  Problems seen (owner): the rejected-run rule counted runs from other chats and from round 1
+  (26b97bb7, 5bd28d12); the one correction is shared, so a chat's first report was taken as
+  another chat's correction; the session status shows only the last verdict; one CHECKED answer
+  ties 697.01 to the wrong forced set after the leaked rule made it claim that run.
+- Added `tests/test_mcp_shared_process.py`: three tests that reproduce problems 1 to 3 by
+  asserting today's behaviour. No behaviour change; fixes proposed to the owner, not chosen.
+
+## 2026-11-29 — M6 shared-process fixes (A, B1, C, D)
+- Owner approved A, B1, C, D; rejected A′, B2, B3. SPEC M6 A1 amendment written first.
+- A: `ToolSession(scoped=True)` (MCP server only) keeps the runs since the last final verdict;
+  `check_report(blocked_scope=...)` uses them, plus the report's cited runs, for the
+  minimum-budget rule. Re-reading an older run brings it back into scope. Known runs stay per
+  process. The direct path passes no scope and is unchanged.
+- B1: correction counter unchanged. C: `SessionLog.verdicts`, one entry per checked report (call
+  index, label or null when refused with a correction pending, first or correction, cited run
+  ids, summary); not in the record our client copies, so `eval --via mcp` is unchanged.
+- Tests: `test_mcp_shared_process.py` now asserts the new behaviour (leak gone for sequential
+  chats, re-read brings a run back, a chat after a final verdict gets its own correction, the
+  verdicts record) and documents limit 6 (overlapping chats). Full suite 678 passed, including
+  the scripted equivalence test; ruff clean.
+- README Desktop section: round 2 as run, the fix, the remaining limits, round 3 pending.
+- Not specified by the owner: the `scoped` flag and `blocked_scope` names; that the report's
+  cited runs stay in the rule's scope; that re-reading a run brings it back; label null for a
+  refused first report; "call" is the index into `tool_calls`.
+
+## 2026-12-02 — M6 Desktop round 3; M6 complete
+- Owner ran round 3 at ed8eb8b (fresh process, clean, prompt a46431581249), one chat at a time,
+  report sentence appended. Log `transcripts/mcp/20261129T180132-1dcae834.json`: 16 tool calls,
+  6 reports, all first attempts: 5 CHECKED, 1 NO NUMBERS TO CHECK; no refusals; every report
+  cites only its own chat's runs (checked in `verdicts`).
+- With the sentence, Desktop submitted a report in 12 of 12 chats (rounds 2 and 3); without it
+  (round 1), none. Single asks per round; no rate claimed.
+- Owner found: in two round-3 answers Desktop described candidate-only spend as the whole budget;
+  labels were still CHECKED (the checker matches numbers, not meaning). Stated as a limit in the
+  README; added to the M7 list: total spend including must-fund in run results.
+- README: Desktop section says "tested with Claude Desktop on six questions, each asked once per
+  round", with round 3 results; status line M1 to M6 complete (tag v0.7).
+- Owner asked: merge PR #2 with a merge commit, annotated tag v0.7 on the merge commit.
