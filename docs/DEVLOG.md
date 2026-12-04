@@ -1868,3 +1868,19 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
 - README: Desktop section says "tested with Claude Desktop on six questions, each asked once per
   round", with round 3 results; status line M1 to M6 complete (tag v0.7).
 - Owner asked: merge PR #2 with a merge commit, annotated tag v0.7 on the merge commit.
+
+## 2026-12-04 — M7a started: cost per verified answer (prepared, not run)
+- Owner asked for three policies (A cheap only, B strong only, C cascade on the live label), the
+  metrics and a pre-registered rule. CLAUDE.md milestone set to M7a; SPEC M7a written and
+  committed (5148ab6) before any code or round.
+- Models confirmed on OpenRouter's endpoint list (2026-12-04): cheap `demo` =
+  deepseek/deepseek-v4-flash-0731 (baseten/fp8 up; backup baidu/fp8 listed degraded); strong
+  `sonnet_reference` = anthropic/claude-sonnet-5.5 on anthropic (up). No replacement needed.
+- Code: `evals/policies.py` (escalation decision, Answer stages, metrics, the rule, the
+  comparison report) and `happy-toad cascade --cheap A.json --strong B.json --round NAME`, which
+  refuses rounds of another prompt hash or the wrong profile. No change to tools, prompt or
+  checker. Tests: `tests/test_policies.py` (17); full suite 695 passed; ruff clean.
+- Cost estimate for a strong-only round, given to the owner before running: about $3.50
+  (range $3 to $5). Not run yet.
+- Not specified by the owner: listed in SPEC M7a "Not specified by the owner"; also the cheap
+  round's profile is checked as well as the strong one's.

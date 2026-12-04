@@ -1754,7 +1754,7 @@ Both IDs checked on OpenRouter's endpoint list on 2026-12-04: both served; `base
 - C: `happy-toad cascade --cheap evals/rounds/m7a_cheap.json --strong evals/rounds/m7a_strong.json
   --round m7a_cascade`. C reuses A's 95 conversations as its first stage; each escalation is a
   fresh strong conversation on the same case. The command refuses if either input round's prompt
-  hash differs from the current one, or if the strong round's profile is not the strong profile.
+  hash differs from the current one, or if either round's profile is not the policy's profile.
   It writes `m7a_cascade.json/.md`: C's per-conversation stages and the three-policy comparison.
 - Provider errors are excluded, as before: in C, a conversation is excluded if its cheap stage
   or its escalation hit a provider error. Rates and costs are over the included conversations.
