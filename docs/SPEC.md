@@ -1726,3 +1726,70 @@ transcripts show: `explain_revision` returned the same result in all ten case-10
 on both paths (compared after renumbering run ids and blanking solve times); the failing direct
 reports carried 0 to 8 effect or total claims, the MCP reports 7 to 15. This matches the known
 case-102 failure recorded in M5, whose published text is unchanged.
+
+## M7a — Cost per verified answer
+
+### Goal
+Compare three answer policies on the same 19 cases × 5 runs: is it cheaper to answer with the
+cheap model and escalate to the strong one only when the live label says so? No change to the
+tools, the prompt or the checker (prompt hash stays `a46431581249`).
+
+### Policies and models (owner, 2026-12-04)
+- **A, cheap only:** profile `demo`, `deepseek/deepseek-v4-flash-0731`, hosts `baseten/fp8` then
+  `baidu/fp8`, no fallbacks, reasoning off (the pinned demo model).
+- **B, strong only:** profile `sonnet_reference`, `anthropic/claude-sonnet-5.5`, host
+  `anthropic`, no fallbacks, reasoning effort low (the bake-off reference).
+- **C, cascade:** the cheap model first. If its final live label is NOT CHECKED, or there is no
+  label (turn cap hit, no report submitted, or any other end without a final verdict), the
+  question is asked again from scratch by the strong model, and the strong answer is the answer.
+  CHECKED and NO NUMBERS TO CHECK stop the cascade. Only the live label decides; the evaluation
+  result is never used at run time.
+
+Both IDs checked on OpenRouter's endpoint list on 2026-12-04: both served; `baseten/fp8` and
+`anthropic` up; the DeepSeek backup host `baidu/fp8` listed as degraded.
+
+### Rounds
+- A: `happy-toad eval --profile demo --round m7a_cheap` (official, clean tree).
+- B: `happy-toad eval --profile sonnet_reference --round m7a_strong`.
+- C: `happy-toad cascade --cheap evals/rounds/m7a_cheap.json --strong evals/rounds/m7a_strong.json
+  --round m7a_cascade`. C reuses A's 95 conversations as its first stage; each escalation is a
+  fresh strong conversation on the same case. The command refuses if either input round's prompt
+  hash differs from the current one, or if the strong round's profile is not the strong profile.
+  It writes `m7a_cascade.json/.md`: C's per-conversation stages and the three-policy comparison.
+- Provider errors are excluded, as before: in C, a conversation is excluded if its cheap stage
+  or its escalation hit a provider error. Rates and costs are over the included conversations.
+
+### Metrics, per policy
+- Evaluation pass rate (the M4 grader).
+- Final-label counts: CHECKED, NO NUMBERS TO CHECK, NOT CHECKED, none.
+- Escalation rate (C only): escalations / included conversations.
+- Total cost: OpenRouter's listed cost of every stage of every included conversation.
+- Cost per verified answer: total cost / answers whose final label is CHECKED or NO NUMBERS TO
+  CHECK.
+- Cost per passed answer: total cost / answers that pass the evaluation.
+- Median latency: per conversation, the seconds of all its stages (C: cheap plus strong).
+- CHECKED-but-failed: final label CHECKED and the evaluation failed (verified is not correct);
+  also verified-but-failed (CHECKED or NO NUMBERS TO CHECK, failed).
+
+### Pre-registered rule (written before any M7a round runs)
+The cascade **pays off** only if both hold:
+1. its pass rate is within the 10-point noise line of strong-only: |pass(C) − pass(B)| is under
+   10 percentage points; and
+2. its cost per passed answer is lower than strong-only's.
+
+Otherwise it does not pay off. All three policies are reported whatever the result. No tuning,
+no edited cases, no re-runs to change a result.
+
+### Not specified by the owner
+- C is a separate command reading A's and B's round files, not a flag on `eval`.
+- "No label" (turn cap, no report, an error in our code) escalates; a provider error does not
+  escalate, it is excluded.
+- Rule 1 is read literally as an absolute difference: a cascade more than 10 points *above*
+  strong-only would also fail rule 1 (reported as such if it happens).
+- Verified-but-failed is reported next to CHECKED-but-failed.
+- A runs fresh at the M7a commit rather than reusing `m6_direct` (same prompt hash, about $0.09).
+
+### Tests (no network)
+Escalation decision per label and status; a provider error excluded, not escalated; stage costs
+and seconds summed; each metric on a hand-built set; the rule both ways; the command's refusals
+(prompt hash, strong profile); the fake-client cascade end to end writing the round files.
