@@ -1884,3 +1884,9 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   (range $3 to $5). Not run yet.
 - Not specified by the owner: listed in SPEC M7a "Not specified by the owner"; also the cheap
   round's profile is checked as well as the strong one's.
+
+## 2026-12-05 — M7a rule 1 corrected by the owner, before any round
+- Owner corrected rule 1 before any M7a round ran: it is one-sided. The cascade passes rule 1 if
+  its pass rate is no more than 10 points below strong-only's; being higher never fails it. My
+  earlier two-sided reading ("absolute difference") is removed from the SPEC. Code and tests
+  follow (`pays_off`, key `not_10_below`; exactly 10 below passes).

@@ -1773,8 +1773,9 @@ Both IDs checked on OpenRouter's endpoint list on 2026-12-04: both served; `base
 
 ### Pre-registered rule (written before any M7a round runs)
 The cascade **pays off** only if both hold:
-1. its pass rate is within the 10-point noise line of strong-only: |pass(C) − pass(B)| is under
-   10 percentage points; and
+1. its pass rate is no more than 10 percentage points below strong-only's: pass(B) − pass(C)
+   ≤ 10 points. Being higher never fails it (one-sided; owner correction 2026-12-05, before any
+   round); and
 2. its cost per passed answer is lower than strong-only's.
 
 Otherwise it does not pay off. All three policies are reported whatever the result. No tuning,
@@ -1784,8 +1785,6 @@ no edited cases, no re-runs to change a result.
 - C is a separate command reading A's and B's round files, not a flag on `eval`.
 - "No label" (turn cap, no report, an error in our code) escalates; a provider error does not
   escalate, it is excluded.
-- Rule 1 is read literally as an absolute difference: a cascade more than 10 points *above*
-  strong-only would also fail rule 1 (reported as such if it happens).
 - Verified-but-failed is reported next to CHECKED-but-failed.
 - A runs fresh at the M7a commit rather than reusing `m6_direct` (same prompt hash, about $0.09).
 

@@ -118,15 +118,19 @@ def rates(pass_rate, cost_per_passed) -> dict:
     return {"pass_rate": pass_rate, "cost_per_passed": cost_per_passed}
 
 
-def test_the_cascade_pays_off_within_noise_and_cheaper_per_passed_answer() -> None:
+def test_the_cascade_pays_off_when_close_enough_and_cheaper_per_passed_answer() -> None:
     assert pays_off(rates(0.90, 0.01), rates(0.95, 0.04))["pays_off"] is True
+    assert pays_off(rates(0.85, 0.01), rates(0.95, 0.04))["pays_off"] is True  # exactly 10 below
+
+
+def test_rule_1_is_one_sided_a_higher_pass_rate_never_fails_it() -> None:
+    assert pays_off(rates(1.00, 0.01), rates(0.80, 0.04))["not_10_below"] is True
 
 
 @pytest.mark.parametrize(
     ("cascade_rates", "strong_rates", "reason"),
     [
-        (rates(0.84, 0.01), rates(0.95, 0.04), "within_noise"),  # 11 points below
-        (rates(1.00, 0.01), rates(0.89, 0.04), "within_noise"),  # read literally: 11 above fails
+        (rates(0.84, 0.01), rates(0.95, 0.04), "not_10_below"),  # 11 points below
         (rates(0.95, 0.04), rates(0.95, 0.04), "cheaper_per_passed"),  # equal is not lower
     ],
 )
@@ -183,7 +187,7 @@ def test_the_cascade_command_escalates_and_writes_the_comparison(dirs, rounds) -
     a, b, c = (r["policies"][k] for k in ("A", "B", "C"))
     assert (a["n"], a["excluded"], a["passed"]) == (2, 1, 1)
     assert (c["n"], c["escalations"], c["passed"]) == (2, 1, 2)
-    assert b["n"] == 2 and set(r["rule"]) == {"within_noise", "cheaper_per_passed", "pays_off"}
+    assert b["n"] == 2 and set(r["rule"]) == {"not_10_below", "cheaper_per_passed", "pays_off"}
     assert [e["case_id"] for e in r["escalations"]] == [12]
     assert r["escalations"][0]["cheap_label"] is None and r["escalations"][0]["strong"]["passed"]
     text = (rounds / "out" / "c.unofficial.md").read_text()

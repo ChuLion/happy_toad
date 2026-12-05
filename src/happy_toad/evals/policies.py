@@ -93,10 +93,11 @@ def metrics(answers: list[Answer]) -> dict:
 
 
 def pays_off(c: dict, b: dict) -> dict:
-    """The pre-registered rule: pass rate within 10 points of B, and cheaper per passed answer."""
-    within = abs(c["pass_rate"] - b["pass_rate"]) < NOISE_POINTS
+    """The pre-registered rule: pass rate no more than 10 points below B (one-sided), and lower
+    cost per passed answer."""
+    close = b["pass_rate"] - c["pass_rate"] <= NOISE_POINTS + 1e-9  # float slack at exactly 10
     cheaper = c["cost_per_passed"] < b["cost_per_passed"]
-    return {"within_noise": within, "cheaper_per_passed": cheaper, "pays_off": within and cheaper}
+    return {"not_10_below": close, "cheaper_per_passed": cheaper, "pays_off": close and cheaper}
 
 
 # --- the comparison round ----------------------------------------------------------------------
@@ -196,7 +197,7 @@ def markdown(r: dict) -> str:
     lines += [
         "",
         f"Pre-registered rule: the cascade pays off: **{'yes' if rule['pays_off'] else 'no'}** "
-        f"(pass rate within 10 points of B: {'yes' if rule['within_noise'] else 'no'}; "
+        f"(pass rate no more than 10 points below B: {'yes' if rule['not_10_below'] else 'no'}; "
         f"cost per passed answer lower than B: {'yes' if rule['cheaper_per_passed'] else 'no'}).",
         "",
         NOISE,
