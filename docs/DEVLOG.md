@@ -1868,3 +1868,43 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
 - README: Desktop section says "tested with Claude Desktop on six questions, each asked once per
   round", with round 3 results; status line M1 to M6 complete (tag v0.7).
 - Owner asked: merge PR #2 with a merge commit, annotated tag v0.7 on the merge commit.
+
+## 2026-12-04 — M7a started: cost per verified answer (prepared, not run)
+- Owner asked for three policies (A cheap only, B strong only, C cascade on the live label), the
+  metrics and a pre-registered rule. CLAUDE.md milestone set to M7a; SPEC M7a written and
+  committed (5148ab6) before any code or round.
+- Models confirmed on OpenRouter's endpoint list (2026-12-04): cheap `demo` =
+  deepseek/deepseek-v4-flash-0731 (baseten/fp8 up; backup baidu/fp8 listed degraded); strong
+  `sonnet_reference` = anthropic/claude-sonnet-5.5 on anthropic (up). No replacement needed.
+- Code: `evals/policies.py` (escalation decision, Answer stages, metrics, the rule, the
+  comparison report) and `happy-toad cascade --cheap A.json --strong B.json --round NAME`, which
+  refuses rounds of another prompt hash or the wrong profile. No change to tools, prompt or
+  checker. Tests: `tests/test_policies.py` (17); full suite 695 passed; ruff clean.
+- Cost estimate for a strong-only round, given to the owner before running: about $3.50
+  (range $3 to $5). Not run yet.
+- Not specified by the owner: listed in SPEC M7a "Not specified by the owner"; also the cheap
+  round's profile is checked as well as the strong one's.
+
+## 2026-12-05 — M7a rule 1 corrected by the owner, before any round
+- Owner corrected rule 1 before any M7a round ran: it is one-sided. The cascade passes rule 1 if
+  its pass rate is no more than 10 points below strong-only's; being higher never fails it. My
+  earlier two-sided reading ("absolute difference") is removed from the SPEC. Code and tests
+  follow (`pays_off`, key `not_10_below`; exactly 10 below passes).
+
+## 2026-12-05 — M7a rounds: A, B, cascade; the pre-registered rule passed
+- All three official at 03a1115 (clean tree, prompt a46431581249), in order A, B, C; no tuning,
+  no edited cases, no re-runs.
+- A `m7a_cheap` (demo, Baseten): 88 of 93 passed (94.6%), 2 provider errors excluded (case 11),
+  $0.0782. B `m7a_strong` (Sonnet 5.5, Anthropic, reasoning effort low, not equal terms): 88 of 95
+  (92.6%), $3.2148 (estimate was about $3.50). C `m7a_cascade`: 5 escalations (case 3 twice,
+  case 9, case 19 twice), all passed after escalation; 91 of 93 (97.8%), $0.3021.
+- Rule: C is 5.2 points above B (one-sided rule 1 holds) and $0.0033 per passed answer against
+  $0.0365: **pays off**. All three pass rates within the 10-point noise line; none claimed better.
+- B's failures: case 13 (4 of 5) and case 14 (3 of 5), beyond per-case noise: Sonnet asked what
+  "half its fair share" means instead of running with the market floor multiplier the cases
+  expect, ending NO NUMBERS TO CHECK (not allowed there).
+- CHECKED-but-failed: A 2, B 0, C 2 (A's case 4 and case 11 answers, which the cascade keeps).
+- README Milestone 7a section; status line M7a complete (tag v0.8).
+- Not specified by the owner: the README table merges the four label counts into one row; the
+  "about 11 times" and "about 41 times" cost ratios; naming the case 13/14 cause from the
+  transcripts.

@@ -514,6 +514,64 @@ def eval_round(
     typer.echo(f"Wrote {out_dir / stem}.json and .md")
 
 
+@app.command("cascade")
+def cascade_round(
+    cheap: Annotated[Path, typer.Option(help="Policy A's round file (profile demo).")],
+    strong: Annotated[Path, typer.Option(help="Policy B's round file (profile sonnet_reference).")],
+    round_name: Annotated[str, typer.Option("--round", help="Name of the comparison.")] = (
+        "m7a_cascade"
+    ),
+    unofficial: Annotated[
+        bool, typer.Option(help="Allow a dirty tree; marked UNOFFICIAL.")
+    ] = False,
+    inputs_dir: Annotated[Path, typer.Option()] = Path("data/inputs"),
+    runs_dir: Annotated[Path, typer.Option()] = Path("runs"),
+    transcripts_dir: Annotated[Path, typer.Option()] = Path("transcripts"),
+    out_dir: Annotated[Path, typer.Option(help="Where round reports go.")] = Path("evals/rounds"),
+    truth_path: Annotated[Path, typer.Option("--truth")] = Path("evals/truth.json"),
+) -> None:
+    """M7a policy C: escalate A's answers whose live label is NOT CHECKED or missing to the
+    strong model, then compare A, B and C (docs/SPEC.md, M7a)."""
+    from happy_toad.evals.cases import load_cases
+    from happy_toad.evals.policies import (
+        STRONG,
+        cascade,
+        check_policy_rounds,
+        comparison,
+        load_grades,
+    )
+    from happy_toad.evals.policies import markdown as policies_markdown
+    from happy_toad.evals.runner import RoundRefused, check_round_allowed, run_round
+
+    truth = json.loads(truth_path.read_text())
+    cheap_round, strong_round = (json.loads(x.read_text()) for x in (cheap, strong))
+    try:
+        prov = check_round_allowed(truth, inputs_dir, unofficial)
+        check_policy_rounds(cheap_round, strong_round, prov)
+    except RoundRefused as err:
+        typer.echo(f"Refused: {err}", err=True)
+        raise typer.Exit(2) from err
+    cases = {c.id: c for c in load_cases()}
+    model = PROFILES[STRONG]
+
+    def escalate(case_id: int):
+        g = run_round(
+            [cases[case_id]], lambda case: make_eval_client(model), model, repeats=1,
+            truth=truth, inputs_dir=inputs_dir, runs_dir=runs_dir,
+            transcripts_dir=transcripts_dir,
+        )[0]  # fmt: skip
+        typer.echo(f"case {case_id:>2} escalated: {g.label} {g.transcript_id}")
+        return g
+
+    answers = cascade(load_grades(cheap_round), escalate)
+    result = comparison(round_name, not unofficial, prov, cheap_round, strong_round, answers)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = round_name if not unofficial else f"{round_name}.unofficial"
+    (out_dir / f"{stem}.json").write_text(json.dumps(result, indent=1, default=str) + "\n")
+    (out_dir / f"{stem}.md").write_text(policies_markdown(result))
+    typer.echo(f"Wrote {out_dir / stem}.json and .md")
+
+
 @app.command()
 def ask(
     question: Annotated[str, typer.Argument(help="A plain-English question about the scenarios.")],

@@ -1,0 +1,237 @@
+{
+ "header": {
+  "round": "m7a_cascade",
+  "date": "2026-12-06T00:50:53+00:00",
+  "official": true,
+  "provenance": {
+   "git_sha": "03a11159911da3aa37f9a44858fc4342c3a97eb5",
+   "git_dirty": false,
+   "prompt_sha256": "a464315812492ee67a421c9c688c128a02be74f2985bd0e6df5fe9199e027223"
+  },
+  "cheap_round": {
+   "round": "m7a_cheap",
+   "provenance": {
+    "git_sha": "03a11159911da3aa37f9a44858fc4342c3a97eb5",
+    "git_dirty": false,
+    "prompt_sha256": "a464315812492ee67a421c9c688c128a02be74f2985bd0e6df5fe9199e027223"
+   },
+   "profile": "demo",
+   "model": "deepseek/deepseek-v4-flash-0731",
+   "providers": [
+    "BaseTen"
+   ],
+   "official": true
+  },
+  "strong_round": {
+   "round": "m7a_strong",
+   "provenance": {
+    "git_sha": "03a11159911da3aa37f9a44858fc4342c3a97eb5",
+    "git_dirty": false,
+    "prompt_sha256": "a464315812492ee67a421c9c688c128a02be74f2985bd0e6df5fe9199e027223"
+   },
+   "profile": "sonnet_reference",
+   "model": "anthropic/claude-sonnet-5.5",
+   "providers": [
+    "Anthropic"
+   ],
+   "official": true
+  }
+ },
+ "policies": {
+  "A": {
+   "n": 93,
+   "excluded": 2,
+   "passed": 88,
+   "pass_rate": 0.946236559139785,
+   "labels": {
+    "CHECKED": 75,
+    "NO NUMBERS TO CHECK": 13,
+    "NOT CHECKED": 5,
+    "none": 0
+   },
+   "verified": 88,
+   "escalations": 0,
+   "escalation_rate": 0.0,
+   "cost_total": 0.078187746,
+   "cost_per_verified": 0.0008884971136363637,
+   "cost_per_passed": 0.0008884971136363637,
+   "median_seconds": 3.85298145795241,
+   "checked_but_failed": 2,
+   "verified_but_failed": 2
+  },
+  "B": {
+   "n": 95,
+   "excluded": 0,
+   "passed": 88,
+   "pass_rate": 0.9263157894736842,
+   "labels": {
+    "CHECKED": 71,
+    "NO NUMBERS TO CHECK": 24,
+    "NOT CHECKED": 0,
+    "none": 0
+   },
+   "verified": 95,
+   "escalations": 0,
+   "escalation_rate": 0.0,
+   "cost_total": 3.214754,
+   "cost_per_verified": 0.03383951578947369,
+   "cost_per_passed": 0.036531295454545455,
+   "median_seconds": 5.235777082969435,
+   "checked_but_failed": 0,
+   "verified_but_failed": 7
+  },
+  "C": {
+   "n": 93,
+   "excluded": 2,
+   "passed": 91,
+   "pass_rate": 0.978494623655914,
+   "labels": {
+    "CHECKED": 79,
+    "NO NUMBERS TO CHECK": 14,
+    "NOT CHECKED": 0,
+    "none": 0
+   },
+   "verified": 93,
+   "escalations": 5,
+   "escalation_rate": 0.053763440860215055,
+   "cost_total": 0.302095746,
+   "cost_per_verified": 0.0032483413548387097,
+   "cost_per_passed": 0.0033197334725274725,
+   "median_seconds": 3.89723133307416,
+   "checked_but_failed": 2,
+   "verified_but_failed": 2
+  }
+ },
+ "rule": {
+  "not_10_below": true,
+  "cheaper_per_passed": true,
+  "pays_off": true
+ },
+ "escalations": [
+  {
+   "case_id": 3,
+   "cheap_transcript_id": "20261205T231658-52ac2b6f",
+   "cheap_label": "NOT CHECKED",
+   "strong": {
+    "case_id": 3,
+    "transcript_id": "20261206T005013-28e999cb",
+    "label": "CHECKED",
+    "runs_ok": true,
+    "numbers_ok": true,
+    "behaviour_ok": true,
+    "first_pass": true,
+    "allows_checked": true,
+    "review": [],
+    "problems": [],
+    "cost": 0.053716,
+    "seconds": 9.79764762497507,
+    "turns": 3,
+    "providers": [
+     "Anthropic"
+    ],
+    "infrastructure": false,
+    "passed": true
+   }
+  },
+  {
+   "case_id": 3,
+   "cheap_transcript_id": "20261205T231721-9d509299",
+   "cheap_label": "NOT CHECKED",
+   "strong": {
+    "case_id": 3,
+    "transcript_id": "20261206T005022-168700a2",
+    "label": "CHECKED",
+    "runs_ok": true,
+    "numbers_ok": true,
+    "behaviour_ok": true,
+    "first_pass": true,
+    "allows_checked": true,
+    "review": [],
+    "problems": [],
+    "cost": 0.053836,
+    "seconds": 10.026218915940262,
+    "turns": 3,
+    "providers": [
+     "Anthropic"
+    ],
+    "infrastructure": false,
+    "passed": true
+   }
+  },
+  {
+   "case_id": 9,
+   "cheap_transcript_id": "20261205T231930-aa6a9d8f",
+   "cheap_label": "NOT CHECKED",
+   "strong": {
+    "case_id": 9,
+    "transcript_id": "20261206T005033-3995cc31",
+    "label": "NO NUMBERS TO CHECK",
+    "runs_ok": true,
+    "numbers_ok": true,
+    "behaviour_ok": true,
+    "first_pass": false,
+    "allows_checked": true,
+    "review": [],
+    "problems": [],
+    "cost": 0.025168,
+    "seconds": 4.410496124997735,
+    "turns": 2,
+    "providers": [
+     "Anthropic"
+    ],
+    "infrastructure": false,
+    "passed": true
+   }
+  },
+  {
+   "case_id": 19,
+   "cheap_transcript_id": "20261205T232254-b6e9af9f",
+   "cheap_label": "NOT CHECKED",
+   "strong": {
+    "case_id": 19,
+    "transcript_id": "20261206T005037-c6b460e8",
+    "label": "CHECKED",
+    "runs_ok": true,
+    "numbers_ok": true,
+    "behaviour_ok": true,
+    "first_pass": false,
+    "allows_checked": true,
+    "review": [],
+    "problems": [],
+    "cost": 0.045698,
+    "seconds": 8.003687208984047,
+    "turns": 3,
+    "providers": [
+     "Anthropic"
+    ],
+    "infrastructure": false,
+    "passed": true
+   }
+  },
+  {
+   "case_id": 19,
+   "cheap_transcript_id": "20261205T232307-711b16c0",
+   "cheap_label": "NOT CHECKED",
+   "strong": {
+    "case_id": 19,
+    "transcript_id": "20261206T005045-b4b4a229",
+    "label": "CHECKED",
+    "runs_ok": true,
+    "numbers_ok": true,
+    "behaviour_ok": true,
+    "first_pass": false,
+    "allows_checked": true,
+    "review": [],
+    "problems": [],
+    "cost": 0.045489999999999996,
+    "seconds": 7.715547374915332,
+    "turns": 3,
+    "providers": [
+     "Anthropic"
+    ],
+    "infrastructure": false,
+    "passed": true
+   }
+  }
+ ]
+}

@@ -7,7 +7,7 @@ command keep the working name `happy_toad` / `happy-toad`.
 
 Plan capital budgets but don't program? Start with the [Guide for planners](docs/GUIDE.md).
 
-**Status:** M1 to M6 and M2B complete (tag v0.7); M7 planned.
+**Status:** M1 to M6, M7a and M2B complete (tag v0.8); the rest of M7 planned.
 
 ## Why
 Planners ask follow-up questions of an optimizer: what if the budget were larger, what if this
@@ -662,9 +662,64 @@ uv run happy-toad eval --via mcp --round NAME [--cases 1,5] [--repeats 5] [--uno
 uv run happy-toad eval --via mcp --revision --round NAME
 ```
 
+## Milestone 7a: cost per verified answer
+Three ways to answer the same 19 cases × 5 runs, with no change to the tools, prompt or checker
+(commit 03a1115, prompt a46431581249, all official on a clean tree, 2026-12-05):
+- **A, cheap only:** the demo model, DeepSeek V4 Flash 0731 (Baseten, fp8; reasoning off).
+- **B, strong only:** Claude Sonnet 5.5 (Anthropic) at **low reasoning effort, not equal terms**
+  (it cannot switch reasoning off).
+- **C, cascade:** A's answer, unless its live label is NOT CHECKED or missing; then the question
+  is asked again from scratch by Sonnet and Sonnet's answer is used. CHECKED and NO NUMBERS TO
+  CHECK stop the cascade. Only the live label decides; the evaluation result is never used at
+  run time. C reuses A's 95 conversations as its first stage.
+
+| | A, cheap only | B, strong only | C, cascade |
+|---|---|---|---|
+| conversations (provider errors excluded) | 93 (2) | 95 (0) | 93 (2) |
+| passed | 88 of 93 (94.6%) | 88 of 95 (92.6%) | 91 of 93 (97.8%) |
+| final label CHECKED / NO NUMBERS / NOT CHECKED / none | 75 / 13 / 5 / 0 | 71 / 24 / 0 / 0 | 79 / 14 / 0 / 0 |
+| escalations | - | - | 5 of 93 (all five then passed) |
+| total cost | $0.0782 | $3.2148 | $0.3021 |
+| cost per verified answer | $0.0009 | $0.0338 | $0.0032 |
+| cost per passed answer | $0.0009 | $0.0365 | $0.0033 |
+| median seconds per question | 3.9 | 5.2 | 3.9 |
+| CHECKED but failed | 2 | 0 | 2 |
+| verified (CHECKED or NO NUMBERS) but failed | 2 | 7 | 2 |
+
+**The pre-registered rule passed.** Written before any round: the cascade pays off only if its
+pass rate is no more than 10 points below strong-only's (one-sided) and its cost per passed answer
+is lower. C passed 97.8% against B's 92.6%, at $0.0033 per passed answer against $0.0365 (about
+11 times lower).
+
+**A against B.** The cheap model alone passed 94.6% against Sonnet's 92.6%, at about 41 times
+lower cost per passed answer. All three pass rates are within the 10-point noise line of each
+other: none is claimed better than another. Per case, Sonnet failed case 13 in 4 of 5 runs and
+case 14 in 3 of 5, more than the per-case noise: it asked what "half its fair share" means
+instead of running with the market floor multiplier the cases expect (NO NUMBERS TO CHECK, not
+allowed there). That is the main reason B is not ahead.
+
+**What the cascade cannot catch.** Escalation only sees the live label, so an answer that is
+CHECKED but wrong is kept: CHECKED-but-failed was 2 in A, 0 in B and 2 in C (the same two A
+answers, cases 4 and 11). Verified is not correct.
+
+**Provider errors.** Two of A's conversations (case 11) hit a provider error and are excluded
+from A and C, as in every round. In real use the cascade would fall back to the strong model on a
+provider error too; that fallback is not measured here.
+
+Costs are OpenRouter's listed costs for each conversation. Files: `evals/rounds/m7a_cheap`,
+`m7a_strong` and `m7a_cascade` (`.json` and `.md`).
+
+```
+uv run happy-toad eval --profile demo --round m7a_cheap
+uv run happy-toad eval --profile sonnet_reference --round m7a_strong
+uv run happy-toad cascade --cheap evals/rounds/m7a_cheap.json \
+    --strong evals/rounds/m7a_strong.json --round m7a_cascade
+```
+
 ## What is next (planned, not done)
 - M5: README done; tagged v0.6.
 - M6: done; tagged v0.7.
+- M7a: done; tagged v0.8.
 - M7: deferred diagnostics: the smallest budget at which the optimizer's own plan reaches a
   target, a cause for floors that no combination of whole candidates can meet, the cheapest way
   to resolve each still-short sector, and a CLI table of target against cheapest budget; and
