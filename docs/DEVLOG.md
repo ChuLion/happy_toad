@@ -1890,3 +1890,21 @@ checkpoint and before M4. Several touch frozen files, so they go between bake-of
   its pass rate is no more than 10 points below strong-only's; being higher never fails it. My
   earlier two-sided reading ("absolute difference") is removed from the SPEC. Code and tests
   follow (`pays_off`, key `not_10_below`; exactly 10 below passes).
+
+## 2026-12-05 — M7a rounds: A, B, cascade; the pre-registered rule passed
+- All three official at 03a1115 (clean tree, prompt a46431581249), in order A, B, C; no tuning,
+  no edited cases, no re-runs.
+- A `m7a_cheap` (demo, Baseten): 88 of 93 passed (94.6%), 2 provider errors excluded (case 11),
+  $0.0782. B `m7a_strong` (Sonnet 5.5, Anthropic, reasoning effort low, not equal terms): 88 of 95
+  (92.6%), $3.2148 (estimate was about $3.50). C `m7a_cascade`: 5 escalations (case 3 twice,
+  case 9, case 19 twice), all passed after escalation; 91 of 93 (97.8%), $0.3021.
+- Rule: C is 5.2 points above B (one-sided rule 1 holds) and $0.0033 per passed answer against
+  $0.0365: **pays off**. All three pass rates within the 10-point noise line; none claimed better.
+- B's failures: case 13 (4 of 5) and case 14 (3 of 5), beyond per-case noise: Sonnet asked what
+  "half its fair share" means instead of running with the market floor multiplier the cases
+  expect, ending NO NUMBERS TO CHECK (not allowed there).
+- CHECKED-but-failed: A 2, B 0, C 2 (A's case 4 and case 11 answers, which the cascade keeps).
+- README Milestone 7a section; status line M7a complete (tag v0.8).
+- Not specified by the owner: the README table merges the four label counts into one row; the
+  "about 11 times" and "about 41 times" cost ratios; naming the case 13/14 cause from the
+  transcripts.
